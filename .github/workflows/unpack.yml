@@ -1,0 +1,30 @@
+name: Unpack upload
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack the uploaded zip into the repo
+        run: |
+          ls -la nelayan-kit.zip
+          unzip -o nelayan-kit.zip
+          rm nelayan-kit.zip
+          test -f src/videos/08_nelayan/timeline.ts && echo "story OK" || (echo "story MISSING"; exit 1)
+          test -f public/08_nelayan/vo_track.mp3 && echo "vo_track OK" || (echo "vo_track MISSING"; exit 1)
+      - name: Commit the unpacked tree (never workflow files)
+        run: |
+          git config user.name "nelayan-kit-upload"
+          git config user.email "upload@local"
+          git add -A
+          git reset -q .github/workflows/render-nelayan.yml 2>/dev/null || true
+          git checkout -- .github/workflows/render-nelayan.yml 2>/dev/null || true
+          git commit -m "Stock KIT (08_nelayan)" || echo "nothing to commit"
+          git push
